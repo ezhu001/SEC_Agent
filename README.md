@@ -19,6 +19,14 @@ Copy-Item .env.example .env
 
 The default artifact root is `artifacts/`, with separate filing, parsed-evidence, embedding and per-run audit directories. A local HTML file does not require an SEC contact setting.
 
+### Evaluation in the UI
+
+Select **Evaluation** in the sidebar. **Rules and metrics** explains grades, tolerances and denominators. **Prepare and run** registers local filings against the independent references, filters companies/metrics/modes/case groups, checks input hashes without inference, and launches the existing isolated batch runner. The default checkpoint executes at most three new cases. Background progress, stop-after-current-case, exact-batch resume, per-case inspection and report/CSV/JSON downloads are available. **Saved results** reads existing reports without running or regrading them.
+
+New benchmark case sets cover six known companies with the same 20-request profile each (120 total): three metrics in two modes, planning, missing-year controls, recovery faults and equal repetitions. The metrics are revenue growth, operating-margin change and current-ratio change. Reports include a company-by-test-category table and company_summary.csv. Historical 96-request snapshots remain unchanged. Expected answers never enter runtime requests. Deterministic-only batches require cached FinBERT but do not require Ollama. Changed code, inputs or models require a fresh output directory. Details: [evaluation guide](evaluation/README.md).
+
+HTML fixtures are byte-preserved by `.gitattributes`. Before inference, the evaluator compares the local file hash, frozen case hash and version-2 reference hash. A mismatch is **INPUT_MISMATCH**, excluded from financial-score denominators and recorded without a model call. This prevents Windows newline conversion from masquerading as a wrong financial answer; strict source/fact checks remain enabled.
+
 The lockfile records the tested Windows CPU dependency environment. The lockfile pins dependencies but is not a cryptographic supply-chain lock. No dependency downloads or model loads occur at module import.
 
 ### macOS (Apple Silicon)

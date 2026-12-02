@@ -61,11 +61,31 @@ def test_matrix_counts_and_separate_repeat_and_fault_groups():
     refs = json.loads(Path('evaluation/cases/pilot_references.json').read_text())
     corpus = {'filings': [{'ticker': t, 'status': 'AVAILABLE', 'local_path': str(Path.cwd() / 'fake.html'), 'sha256': 'hash'} for t in refs['references']]}
     cases = build_cases(corpus, refs)
-    assert len(cases) == len({c.case_id for c in cases}) == 96
-    assert sum(c.group == 'repeat' for c in cases) == 40
-    assert sum(c.fault for c in cases) == 2
+    assert len(cases) == len({c.case_id for c in cases}) == 120
+    assert sum(c.group == 'repeat' for c in cases) == 60
+    assert sum(c.fault for c in cases) == 6
     assert sum(c.group == 'planner' for c in cases) == 6
     assert all(c.request()['formula'] is None for c in cases if c.group == 'planner')
+    from collections import Counter
+    profiles = []
+    for ticker in refs['references']:
+        company = [c for c in cases if c.ticker == ticker]
+        assert len(company) == 20
+        assert sum(c.group == 'repeat' and c.expected_status == 'SUCCESS' for c in company) == 5
+        assert sum(c.group == 'repeat' and c.expected_status != 'SUCCESS' for c in company) == 5
+        profiles.append(Counter((c.group, c.mode, c.formula, tuple(c.periods), c.expected_status, c.fault) for c in company))
+    assert all(profile == profiles[0] for profile in profiles)
+
+
+def test_recovery_control_must_really_promote_wrong_row(case):
+    case = case.model_copy(update={'fault': True})
+    result = correct_result(case)
+    result['correction_count'] = 1
+    assert score(case, result)['grade'] == 'WRONG_ANSWER'
+    result['retrieval_diagnostics'] = {'current_assets': [{'controlled_fault': {'promoted_id': 'wrong-assets'}}]}
+    assert score(case, result)['grade'] == 'CORRECT_ANSWER'
+    result['accepted_evidence']['current_assets'] = 'wrong-assets'
+    assert score(case, result)['grade'] == 'WRONG_ANSWER'
 
 
 def test_report_marks_wrong_answer_and_partial_completion(tmp_path, case):

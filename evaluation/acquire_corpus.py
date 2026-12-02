@@ -52,7 +52,7 @@ def acquire(specs, output_dir, settings=None, allow_mirror=False):
     client = SECClient(settings)
     session = requests.Session()
     output = output_dir / "manifest.json"
-    previous = {r["ticker"]: r for r in json.loads(output.read_text())["filings"]} if output.exists() else {}
+    previous = {r["ticker"]: r for r in json.loads(output.read_text(encoding="utf-8"))["filings"]} if output.exists() else {}
     records, last_request = [], 0.0
     contact = settings.sec_user_agent.lower()
     contact_valid = "@" in contact and "example.com" not in contact and "your-email" not in contact
@@ -114,7 +114,7 @@ def main():
     parser.add_argument("--output", default="artifacts/multi-company/corpus")
     parser.add_argument("--allow-mirror", action="store_true")
     args = parser.parse_args()
-    records = acquire(json.loads(Path(args.manifest).read_text())["filings"], args.output, allow_mirror=args.allow_mirror)
+    records = acquire(json.loads(Path(args.manifest).read_text(encoding="utf-8"))["filings"], args.output, allow_mirror=args.allow_mirror)
     if any(r["status"] != "AVAILABLE" for r in records):
         raise SystemExit(1)
 

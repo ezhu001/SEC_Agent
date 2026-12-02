@@ -70,8 +70,8 @@ def main():
     parser.add_argument("--references", default="evaluation/cases/pilot_references.json")
     parser.add_argument("--output", default="evaluation/cases/scope_references_v2.json")
     args = parser.parse_args()
-    corpus = json.loads(Path(args.corpus).read_text())
-    references = json.loads(Path(args.references).read_text())
+    corpus = json.loads(Path(args.corpus).read_text(encoding="utf-8"))
+    references = json.loads(Path(args.references).read_text(encoding="utf-8"))
     for spec in corpus["filings"]:
         raw = Path(spec["local_path"]).read_bytes()
         if hashlib.sha256(raw).hexdigest() != spec["sha256"]:

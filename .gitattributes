@@ -1,0 +1,4 @@
+# Evidence fixtures must retain the exact bytes used by independent references.
+# In particular, core.autocrlf must not rewrite HTML on Windows checkout.
+evaluation/fixtures/*.html -text
+evaluation/fixtures/*.htm -text

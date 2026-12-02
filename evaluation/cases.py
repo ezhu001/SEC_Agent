@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from financial_filing_agent.services.cache import atomic_json
+from evaluation.integrity import reference_issue
 
 
 class Case(BaseModel):
@@ -80,6 +81,9 @@ def equivalent_facts(case, component, row):
 
 
 def score(case, result):
+    issue = reference_issue(case)
+    if issue or result.get("final_status") == "INPUT_MISMATCH":
+        return {"grade": "INPUT_MISMATCH", "reasons": [issue] if issue else [e.get("message", "Input mismatch") for e in result.get("errors", [])]}
     status = result.get("final_status", "ERROR")
     if status == "ERROR":
         errors = result.get("errors", [])
@@ -133,8 +137,15 @@ def score(case, result):
     for period, value in expected["intermediates"].items():
         if not close(calc.get("intermediates", {}).get(period), value, expected["tolerance"]):
             reasons.append(f"Wrong intermediate metric for {period}")
-    if case.fault and not result.get("correction_count", 0):
-        reasons.append("Controlled recovery did not exercise correction")
+    if case.fault:
+        faults = [d.get("controlled_fault", {}) for d in result.get("retrieval_diagnostics", {}).get("current_assets", [])]
+        promoted = {f["promoted_id"] for f in faults if f.get("promoted_id")}
+        if not promoted:
+            reasons.append("Controlled fault was not injected: no wrong total-assets row promoted")
+        if not result.get("correction_count", 0):
+            reasons.append("Controlled recovery did not exercise correction")
+        if result.get("accepted_evidence", {}).get("current_assets") in promoted:
+            reasons.append("Controlled recovery accepted the promoted wrong row")
     return {"grade": "WRONG_ANSWER" if reasons else "CORRECT_ANSWER", "reasons": reasons,
             "scoring_version": case.scoring_version, "label_reviews": label_reviews,
             "strict_label_grade": score(case.model_copy(update={"scoring_version": "1"}), result)["grade"] if case.scoring_version == "2" else ("WRONG_ANSWER" if reasons else "CORRECT_ANSWER"),
@@ -149,7 +160,12 @@ def build_cases(corpus, references):
         if filing["status"] != "AVAILABLE":
             raise ValueError(f"Unavailable filing: {filing['ticker']}")
         ticker = filing["ticker"]
-        base = {"ticker": ticker, "source": str(Path(filing["local_path"]).relative_to(Path.cwd())),
+        source_path = Path(filing["local_path"]).resolve()
+        try:
+            source_path = source_path.relative_to(Path.cwd())
+        except ValueError:
+            pass
+        base = {"ticker": ticker, "source": str(source_path),
                 "scoring_version": references.get("scoring_version", "1"),
                 "source_hash": filing["sha256"], "reference": references["references"][ticker],
                 "development_company": ticker in {"AAPL", "TSLA"}}
@@ -160,13 +176,11 @@ def build_cases(corpus, references):
                               formula="current_ratio_change", periods=["FY2010", "FY2009"], expected_status="INSUFFICIENT_EVIDENCE"))
         cases.append(Case(**base, case_id=f"{ticker}-planner", group="planner", mode="agents", formula="current_ratio_change",
                           question="How did the current ratio change from FY2024 to FY2025?"))
-        if ticker in {"AAPL", "TSLA"}:
-            cases.append(Case(**base, case_id=f"{ticker}-controlled-recovery", group="recovery", mode="agents", formula="current_ratio_change", fault=True))
+        cases.append(Case(**base, case_id=f"{ticker}-controlled-recovery", group="recovery", mode="agents", formula="current_ratio_change", fault=True))
         for repeat in range(1, 6):
             cases.append(Case(**base, case_id=f"{ticker}-ratio-repeat-{repeat}", group="repeat", mode="agents", formula="current_ratio_change"))
-            if ticker in {"AAPL", "TSLA"}:
-                cases.append(Case(**base, case_id=f"{ticker}-missing-repeat-{repeat}", group="repeat", mode="agents",
-                                  formula="current_ratio_change", periods=["FY2010", "FY2009"], expected_status="INSUFFICIENT_EVIDENCE"))
+            cases.append(Case(**base, case_id=f"{ticker}-missing-repeat-{repeat}", group="repeat", mode="agents",
+                              formula="current_ratio_change", periods=["FY2010", "FY2009"], expected_status="INSUFFICIENT_EVIDENCE"))
     smoke = ["AAPL-current_ratio_change-agents", "TSLA-current_ratio_change-agents", "MSFT-current_ratio_change-agents"]
     return sorted(cases, key=lambda c: (0, smoke.index(c.case_id)) if c.case_id in smoke else (2 if c.group == "repeat" else 1, c.case_id))
 
@@ -174,11 +188,11 @@ def build_cases(corpus, references):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--corpus", default="artifacts/multi-company/corpus/manifest.json")
-    parser.add_argument("--references", default="evaluation/cases/pilot_references.json")
+    parser.add_argument("--references", default="evaluation/cases/scope_references_v2.json")
     parser.add_argument("--output", default="evaluation/cases/pilot_cases.json")
     args = parser.parse_args()
-    corpus = json.loads(Path(args.corpus).read_text())
-    references = json.loads(Path(args.references).read_text())
+    corpus = json.loads(Path(args.corpus).read_text(encoding="utf-8"))
+    references = json.loads(Path(args.references).read_text(encoding="utf-8"))
     cases = build_cases(corpus, references)
     for case in cases:
         assert hashlib.sha256(Path(case.source).read_bytes()).hexdigest() == case.source_hash

@@ -49,7 +49,7 @@ def test_numeric_coincidence_and_bad_source_identity_are_not_equivalence(example
     elif change == 'instant': fact['instant'] = False
     elif change == 'dimensions': fact['dimensions'] = {'SegmentAxis': 'Retail'}
     else: fact[change] = 'different'
-    assert score(case, result)['grade'] == 'WRONG_ANSWER'
+    assert score(case, result)['grade'] == ('INPUT_MISMATCH' if change == 'reference_source' else 'WRONG_ANSWER')
 
 
 def test_matching_label_does_not_hide_a_different_fact_identity(example):

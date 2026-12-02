@@ -1,0 +1,7 @@
+ticker,formula,planner,missing_periods,recovery,ratio_repeat,missing_repeat,total,recorded
+AAPL,6/6,1/1,2/2,1/1,5/5,5/5,20/20,20
+AMZN,6/6,1/1,2/2,1/1,5/5,5/5,20/20,20
+MSFT,6/6,1/1,2/2,1/1,5/5,5/5,20/20,20
+NVDA,6/6,1/1,2/2,1/1,5/5,5/5,20/20,20
+TSLA,6/6,1/1,2/2,1/1,5/5,5/5,20/20,20
+WMT,6/6,1/1,2/2,1/1,5/5,5/5,20/20,20

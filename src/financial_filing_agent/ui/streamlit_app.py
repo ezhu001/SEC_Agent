@@ -12,6 +12,11 @@ from ..schemas.results import Verification
 def main():
     st.set_page_config(page_title="Financial filing evidence", layout="wide")
     settings = Settings()
+    workspace = st.sidebar.radio("Workspace", ["Analysis", "Evaluation"])
+    if workspace == "Evaluation":
+        from .evaluation_page import show_evaluation
+        show_evaluation(settings)
+        return
     st.title("Financial filing evidence")
     st.write("Ask a supported financial question about an SEC filing. Review the source rows, verification, and deterministic calculation.")
     with st.sidebar:
