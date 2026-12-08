@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-08",
+  "primary_unit": "request; 120 per version",
+  "version_names": {
+    "main": "Main",
+    "final": "Final"
+  },
+  "versions": {
+    "main": {
+      "completed": 120,
+      "grades": {
+        "CORRECT_ANSWER": 50,
+        "OPERATIONAL_ERROR": 24,
+        "UNEXPECTED_ABSTENTION": 11,
+        "CORRECT_ABSTENTION": 35
+      },
+      "generation_calls": {
+        "verifier": 112,
+        "corrector": 39,
+        "planner": 6
+      },
+      "pipeline_seconds": 1012.3444502998027,
+      "by_company": {
+        "AAPL": {
+          "CORRECT_ANSWER": 12,
+          "UNEXPECTED_ABSTENTION": 1,
+          "CORRECT_ABSTENTION": 7
+        },
+        "TSLA": {
+          "CORRECT_ANSWER": 10,
+          "UNEXPECTED_ABSTENTION": 1,
+          "CORRECT_ABSTENTION": 7,
+          "OPERATIONAL_ERROR": 2
+        },
+        "MSFT": {
+          "OPERATIONAL_ERROR": 20
+        },
+        "AMZN": {
+          "UNEXPECTED_ABSTENTION": 5,
+          "CORRECT_ANSWER": 8,
+          "CORRECT_ABSTENTION": 7
+        },
+        "NVDA": {
+          "UNEXPECTED_ABSTENTION": 1,
+          "CORRECT_ANSWER": 12,
+          "CORRECT_ABSTENTION": 7
+        },
+        "WMT": {
+          "UNEXPECTED_ABSTENTION": 3,
+          "CORRECT_ANSWER": 8,
+          "CORRECT_ABSTENTION": 7,
+          "OPERATIONAL_ERROR": 2
+        }
+      }
+    },
+    "final": {
+      "completed": 120,
+      "grades": {
+        "CORRECT_ANSWER": 78,
+        "CORRECT_ABSTENTION": 42
+      },
+      "generation_calls": {
+        "verifier": 120,
+        "corrector": 6,
+        "planner": 6
+      },
+      "pipeline_seconds": 2539.187598100165,
+      "by_company": {
+        "AAPL": {
+          "CORRECT_ANSWER": 13,
+          "CORRECT_ABSTENTION": 7
+        },
+        "TSLA": {
+          "CORRECT_ANSWER": 13,
+          "CORRECT_ABSTENTION": 7
+        },
+        "MSFT": {
+          "CORRECT_ANSWER": 13,
+          "CORRECT_ABSTENTION": 7
+        },
+        "AMZN": {
+          "CORRECT_ANSWER": 13,
+          "CORRECT_ABSTENTION": 7
+        },
+        "NVDA": {
+          "CORRECT_ANSWER": 13,
+          "CORRECT_ABSTENTION": 7
+        },
+        "WMT": {
+          "CORRECT_ANSWER": 13,
+          "CORRECT_ABSTENTION": 7
+        }
+      }
+    }
+  },
+  "requests_using_role": {
+    "main": {
+      "planner": 6,
+      "verifier": 50,
+      "corrector": 14
+    },
+    "final": {
+      "planner": 6,
+      "verifier": 60,
+      "corrector": 6
+    }
+  },
+  "current_model_check_observations": {
+    "FAIL": 12,
+    "PASS": 708
+  },
+  "current_policy_audit": {
+    "verification_records": 150,
+    "correction_records": 6,
+    "issues": []
+  },
+  "current_offline_tests": {
+    "passed": 286,
+    "skipped": 2
+  },
+  "commits": {
+    "main": "5d9b8c6",
+    "final_production": "a7ec754",
+    "final": "08ebc5e"
+  },
+  "talk_seconds": 555,
+  "buffer_seconds": 45,
+  "separate_revenue_challenge": {
+    "primary": false,
+    "newly_run_under_current": false,
+    "main_net_sales_growth_percent": 4.964077698607457,
+    "registered_total_revenue_reference_percent": 5.070009643201543
+  },
+  "limitations": [
+    "Known regression material; repeats are not independent facts",
+    "Three live metric families, not all registered formulas",
+    "Final timing is later, not concurrently counterbalanced against older runs",
+    "All roles share Qwen weights; advisory input can influence judgment"
+  ]
+}
