@@ -54,8 +54,10 @@ def build_contract(payload):
         frozen["monetary_unit"] = "Explicit compatible monetary dimension; unspecified currency may cancel under Python's policy"
     if payload.get("scope_assessment", {}).get("status") == "ESTABLISHED":
         frozen["reporting_scope"] = payload["scope_assessment"]["reason"]
+    advisory = dict(frozen)
+    frozen = {}  # All six checks require an independent model observation.
     return {"version": "2", "task": "audit this one supplied row for this one component",
-            "allowed_checks": [c for c in CHECK_FIELDS if c not in frozen], "resolved_by_python": frozen,
+            "allowed_checks": [c for c in CHECK_FIELDS if c not in frozen], "resolved_by_python": frozen, "deterministic_reference": advisory, "review_policy": "mandatory_independent",
             "open_checks": [c for c in CHECK_FIELDS if c not in frozen],
             "check_definitions": {c: CHECK_DEFINITIONS[c] for c in CHECK_FIELDS if c not in frozen},
             "required_check_results": len(CHECK_FIELDS) - len(frozen),
@@ -112,9 +114,15 @@ def review_schema(open_checks, catalogue_json="[]"):
     types = []
     for name in open_checks:
         ids = tuple(item["id"] for item in catalogue if name in item["checks"])
-        fields = {"check": (Literal.__getitem__((name,)), ...)}
-        fields["evidence_ids"] = ((list[Literal.__getitem__(ids)] if ids else list[str]), Field(max_length=min(6, len(ids))))
-        types.append(create_model(name + "AgentCheck", __base__=AgentCheck, **fields))
+        for status, code in (("PASS", "supported"), ("FAIL", "contradiction"), ("UNCERTAIN", "insufficient_evidence")):
+            if not ids and status != "UNCERTAIN":
+                continue
+            fields = {"check": (Literal.__getitem__((name,)), ...),
+                      "status": (Literal.__getitem__((status,)), ...),
+                      "reason_code": (Literal.__getitem__((code,)), ...)}
+            fields["evidence_ids"] = ((list[Literal.__getitem__(ids)] if ids else list[str]),
+                Field(min_length=0 if status == "UNCERTAIN" else 1, max_length=min(6, len(ids))))
+            types.append(create_model(name + status + "AgentCheck", __base__=AgentCheck, **fields))
     check = types[0] if len(types) == 1 else Union.__getitem__(tuple(types))
     return create_model("BoundedAgentReview", __base__=AgentReview,
         checks=(list[check], Field(min_length=len(open_checks), max_length=len(open_checks))))
@@ -125,7 +133,7 @@ def resolve_review(result, payload):
     catalogue = {item["id"]: item for item in payload["evidence_catalogue"]}
     reviewed = [c.check for c in result.checks]
     if len(reviewed) != len(set(reviewed)) or set(reviewed) != set(contract["open_checks"]):
-        raise VerifierContractError("Return one observation for each open check and none for Python-resolved checks")
+        raise VerifierContractError("Return one observation for each open check and none outside the requested checks")
     resolved = []
     for check in result.checks:
         if check.status != "PASS" and re.search(r"accounting[ _-]*identity|certificate|reconcil", check.reason, re.I):

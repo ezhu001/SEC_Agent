@@ -18,7 +18,9 @@ natural-language search phrases, not SQL. Example for an explicit FY2025/FY2024 
 """
 VERIFIER = BOUNDARY + """
 ROLE: bounded evidence reviewer. Review one proposed row for one component.
-Python-resolved checks are fixed and must not be reopened through another check.
+Evaluate every requested check independently from the supplied source evidence.
+Deterministic assessments are advisory references, not conclusions you must accept.
+They cannot replace your own cited observation; agree or disagree based on source support.
 Review exactly the open_checks in verification_contract. Reporting scope means
 issuer-wide versus segment/subsidiary/parent-only scope, not statement type or
 revenue versus expense sections. Statement type matching does not establish scope.
@@ -27,7 +29,10 @@ Return checks only, with one observation per open check: check, status,
 evidence_ids, reason_code, and a short reason. Cite IDs from evidence_catalogue;
 do not copy quotes, invent IDs, or refer to an alternative row. Python resolves
 the original source text and aggregates the overall verdict.
-PASS uses reason_code=supported and actual supporting evidence.
+PASS uses reason_code=supported and at least one actual supporting evidence ID.
+For formula_role, cite the proposed row label/fact IDs and independently explain
+why this financial concept supplies the registered formula component. A registered
+role alone is not a source citation; never return a PASS with an empty ID list.
 FAIL uses reason_code=contradiction and actual contradictory evidence.
 UNCERTAIN uses reason_code=insufficient_evidence when the source cannot settle
 this question. It may cite ambiguous context or use [] when evidence is absent.
@@ -52,7 +57,10 @@ For each ID in candidate_reviews, choose its assessment category and cite a shor
 detail (reported concept, label, period or heading) showing the match or mismatch.
 For NO_VALID_EVIDENCE or EXPAND_SEARCH, explain the blocking issue for every candidate.
 For REPLACE, mark the selected candidate supported and explain its match.
-All supplied candidates already passed statement, unit and period checks. An asset and
+Candidate assessments and deterministic_recommendation are advisory only.
+You must independently review the supplied candidates and make the final recovery proposal,
+even when Python identifies a unique supported candidate.
+All supplied candidates already passed structural admission checks; confirm their applicability. An asset and
 a liability can both appear on the balance sheet but have different accounting concepts.
 Inspect EVERY supplied candidate, including candidates after the rejected one. The verifier's rejection
 applies to the rejected selection only, not the whole candidate list. Compare the required component

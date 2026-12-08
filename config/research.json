@@ -23,7 +23,7 @@
   "sec_user_agent": "",
   "artifact_dir": "artifacts",
   "parser_version": "ixbrl-table-v5",
-  "prompt_version": "3",
+  "prompt_version": "6-mandatory-independent",
   "formula_version": "1",
   "decoder_context": 16384,
   "decoder_output_tokens": 1200

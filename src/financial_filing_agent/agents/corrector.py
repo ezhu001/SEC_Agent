@@ -72,11 +72,7 @@ def correct(decoder, payload):
     fields = {}
     for index, candidate in enumerate(candidates):
         assessment = candidate.get("assessment", {})
-        choices = ["supported", "ambiguous_evidence"]
-        if assessment.get("concept_status") != "PASS":
-            choices.append("different_concept")
-        if assessment.get("scope_status") != "ESTABLISHED":
-            choices.append("unresolved_scope")
+        choices = ["supported", "ambiguous_evidence", "different_concept", "unresolved_scope"]
         observation = create_model(f"Observation{index}", __base__=RecoveryObservation,
                                    assessment=(Literal[tuple(choices)], ...))
         fields[candidate["evidence_id"]] = (observation, ...)

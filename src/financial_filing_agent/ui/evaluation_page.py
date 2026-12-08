@@ -54,7 +54,7 @@ def _show_results(directory, prefix="saved"):
     chosen = st.selectbox("Inspect recorded case", [r["case_id"] for r in records], key="eval_case_" + key_suffix)
     row = next(r for r in records if r["case_id"] == chosen)
     with st.expander("Case reasons, source check and audit location"):
-        st.json({k: row.get(k) for k in ("case_id", "grade", "scoring_version", "strict_label_grade", "label_reviews", "reasons", "input_check", "controlled_faults", "corrections", "accepted_evidence", "calculation", "role_generation_calls", "audit_path")})
+        st.json({k: row.get(k) for k in ("case_id", "source_module", "comparison_cohort", "grade", "scoring_version", "strict_label_grade", "native_strict_grade", "native_issuer_complete", "accepted_fact_count", "evaluation_only_raw_joins", "label_reviews", "reasons", "input_check", "controlled_faults", "corrections", "accepted_evidence", "calculation", "role_generation_calls", "audit_path")})
         st.write("Stage timings (seconds)")
         st.json({k: v for k, v in row.get("timings", {}).items() if isinstance(v, (int, float))})
         detail_path = directory / "cases" / f"{chosen}.json"
@@ -69,6 +69,7 @@ def _show_results(directory, prefix="saved"):
 
 def show_evaluation(settings):
     st.header("Evaluation workbench")
+    st.info("Comparison overlay: production agents are unchanged. Shared scoring independently binds legacy issuer fields to raw XBRL source facts only after execution; native strict grades and missing-field diagnostics are retained separately.")
     st.write("Run frozen, independently reviewed cases through the same Pipeline used by Analysis. Inspect source integrity before inference; score results with Python afterwards.")
     rules, prepare, saved = st.tabs(["Rules and metrics", "Prepare and run", "Saved results"])
     with rules:

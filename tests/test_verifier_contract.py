@@ -37,16 +37,18 @@ class Decoder:
 def observation(request, status, reason="Source review", item=None):
     candidates = request["evidence_catalogue"]
     ident = item or next(c["id"] for c in candidates if "reporting_scope" in c["checks"])
-    return {"checks": [{"check": "reporting_scope", "status": status, "evidence_ids": [ident],
-        "reason_code": {"PASS": "supported", "FAIL": "contradiction", "UNCERTAIN": "insufficient_evidence"}[status],
-        "reason": reason}]}
+    result = good(request)
+    check = next(c for c in result["checks"] if c["check"] == "reporting_scope")
+    check.update(status=status, evidence_ids=[ident],
+        reason_code={"PASS": "supported", "FAIL": "contradiction", "UNCERTAIN": "insufficient_evidence"}[status], reason=reason)
+    return result
 
 
 def test_contract_lists_open_checks_and_has_a_new_version():
     contract = build_contract(payload())
     assert contract["version"] == "2"
-    assert contract["open_checks"] == ["reporting_scope"]
-    assert set(contract["resolved_by_python"]) == {"concept_match", "statement_match", "required_periods", "monetary_unit", "formula_role"}
+    assert len(contract["open_checks"]) == 6
+    assert set(contract["deterministic_reference"]) == {"concept_match", "statement_match", "required_periods", "monetary_unit", "formula_role"}
 
 
 def test_source_ids_are_resolved_to_original_quotes_and_optional_fields_are_omitted():
@@ -55,19 +57,19 @@ def test_source_ids_are_resolved_to_original_quotes_and_optional_fields_are_omit
     request["alternatives"] = [{"label": "Distracting row"}]
     result = verify(decoder, request)
     assert result.verdict == "PASS"
-    assert result.checks[0].evidence_ids == ["row:context"]
-    assert result.checks[0].evidence_quote == request["proposed_evidence"]["nearby_context"]
+    assert next(c for c in result.checks if c.check == "reporting_scope").evidence_ids == ["row:context"]
+    assert next(c for c in result.checks if c.check == "reporting_scope").evidence_quote == request["proposed_evidence"]["nearby_context"]
     assert "accounting_identity" not in decoder.calls[0]["request"]
     assert "alternatives" not in decoder.calls[0]["request"]
 
 
-def test_all_resolved_checks_skip_the_decoder():
+def test_all_python_supported_checks_still_call_the_decoder():
     request = payload()
     request["scope_assessment"] = {"status": "ESTABLISHED", "reason": "Established issuer source"}
     decoder = Decoder()
     result = verify(decoder, request)
-    assert result.verdict == "PASS" and not result.checks
-    assert not decoder.calls
+    assert result.verdict == "PASS" and len(result.checks) == 6
+    assert len(decoder.calls) == 1
 
 
 def test_one_contract_repair_is_bounded_and_can_succeed():
@@ -120,14 +122,20 @@ def test_unresolved_scope_is_a_valid_uncertain_review():
 
 def test_absent_scope_evidence_allows_uncertain_but_not_pass():
     def response(request):
-        return {"checks": [{"check": "reporting_scope", "status": "UNCERTAIN", "evidence_ids": [],
-                "reason_code": "insufficient_evidence", "reason": "No scope evidence supplied"}]}
+        result = good(request)
+        check = next(c for c in result["checks"] if c["check"] == "reporting_scope")
+        check.update(status="UNCERTAIN", evidence_ids=[], reason_code="insufficient_evidence", reason="No scope evidence supplied")
+        return result
     result = verify(Decoder(response), payload(""))
     assert result.verdict == "UNCERTAIN"
-    assert result.checks[0].observation == "missing_field"
-    assert result.checks[0].evidence_quote == ""
-    bad = Decoder(lambda request: {"checks": [{**response(request)["checks"][0], "status": "PASS", "reason_code": "supported"}]})
-    with pytest.raises(VerifierContractError):
+    assert next(c for c in result.checks if c.check == "reporting_scope").observation == "missing_field"
+    assert next(c for c in result.checks if c.check == "reporting_scope").evidence_quote == ""
+    def invalid_pass(request):
+        result = response(request)
+        next(c for c in result["checks"] if c["check"] == "reporting_scope").update(status="PASS", reason_code="supported")
+        return result
+    bad = Decoder(invalid_pass)
+    with pytest.raises((VerifierContractError, ValidationError)):
         verify(bad, payload(""))
 
 
@@ -136,7 +144,7 @@ def test_positive_scope_evidence_cannot_be_used_as_a_scope_contradiction():
         verify(Decoder(lambda request: observation(request, "FAIL")), payload())
 
 
-def test_resolved_checks_cannot_be_reopened():
+def test_partial_review_cannot_omit_other_required_checks():
     decoder = Decoder(lambda request: {"checks": [{"check": "concept_match", "status": "FAIL", "evidence_ids": ["row:label"],
         "reason_code": "contradiction", "reason": "Display name differs"}]})
     with pytest.raises((ValidationError, VerifierContractError)):
@@ -146,9 +154,9 @@ def test_resolved_checks_cannot_be_reopened():
 def test_status_and_reason_code_must_agree():
     def response(request):
         result = observation(request, "UNCERTAIN")
-        result["checks"][0]["reason_code"] = "supported"
+        next(c for c in result["checks"] if c["check"] == "reporting_scope")["reason_code"] = "supported"
         return result
-    with pytest.raises(VerifierContractError, match="reason_code"):
+    with pytest.raises((VerifierContractError, ValidationError)):
         verify(Decoder(response), payload())
 
 

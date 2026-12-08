@@ -269,7 +269,7 @@ class Pipeline:
             return {"final_status": "INSUFFICIENT_EVIDENCE", "warnings": s["warnings"] + ["No source proposal to verify"]}
         c = s["active_component"]
         mechanical = eligibility(proposed, c, s["required_periods"], s["filing_hash"], set(rows))
-        if not mechanical["passed"]:
+        if not mechanical["passed"] and not self.settings.qwen_enabled:
             failed = ", ".join(key for key, passed in mechanical["checks"].items() if not passed)
             recovery = self.recover_route(s)
             warnings = recovery.pop("warnings", s["warnings"])
@@ -282,9 +282,9 @@ class Pipeline:
         identity = (gross_profit_identity(proposed, list(rows.values()), s["required_periods"])
                     if c == "gross_profit" and concept["status"] == "PASS" else {"status": "NOT_APPLICABLE"})
         identity["required"] = False
-        # A verified source accounting identity is a stronger concept certificate
-        # than a decoder's label-only reinterpretation. Record this explicitly.
-        if concept["status"] == "FAIL" or scope["status"] == "RESTRICTED" or identity["status"] == "MISMATCH" or not self.settings.qwen_enabled or (identity["status"] == "PASS" and scope["status"] == "ESTABLISHED"):
+        # Qwen-enabled runs always request independent model review; Python
+        # assessments remain advisory here and binding again at the final guard.
+        if not self.settings.qwen_enabled:
             passed = concept["status"] == "PASS" and scope["status"] == "ESTABLISHED" and identity["status"] != "MISMATCH"
             if scope["status"] == "RESTRICTED":
                 reason = scope["reason"]
@@ -329,6 +329,14 @@ class Pipeline:
         result = guard(rows[s["proposed_id"]], latest["evidence_id"] if latest["verdict"] == "PASS" else None,
                        denominator_periods if c == denominator_component else ())
         update = {"guard_results": {**s["guard_results"], c: s["guard_results"].get(c, []) + [result]}}
+        support = (latest.get("concept_assessment", {}).get("status") != "FAIL"
+                   and latest.get("scope_assessment", {}).get("status") != "RESTRICTED"
+                   and latest.get("accounting_identity", {}).get("status") != "MISMATCH")
+        result["checks"]["deterministic_financial_support"] = support
+        structural = eligibility(rows[s["proposed_id"]], c, s["required_periods"], s["filing_hash"], set(rows))
+        result["checks"]["structural_eligibility"] = structural["passed"]
+        support = support and structural["passed"]
+        result["passed"] = result["passed"] and support
         if result["passed"]:
             return {**update, "accepted_evidence": {**s["accepted_evidence"], c: s["proposed_id"]}, "route": "next_component"}
         failed = ", ".join(key for key, passed in result["checks"].items() if not passed)
@@ -353,7 +361,7 @@ class Pipeline:
         ranked_ids = [r["evidence_id"] for r in ranked if r["evidence_id"] not in failed_ids]
         candidates, excluded, unique = recovery_candidates(
             list(rows.values()), ranked_ids, c, s["required_periods"], s["filing_hash"], s.get("filing_metadata", {}))
-        if unique or not self.settings.qwen_enabled or not candidates:
+        if not self.settings.qwen_enabled:
             choices = [key for key, assessment in candidates.items() if assessment["concept_status"] == "PASS"]
             selected = unique
             if not selected and not self.settings.qwen_enabled and len(choices) == 1:
@@ -382,6 +390,8 @@ class Pipeline:
             size += cost
         if chunk:
             chunks.append(chunk)
+        if not chunks:
+            chunks = [[]]  # Agent must decide even when no admissible replacements remain.
         decisions = []
         result = None
         for chunk in chunks[:self.settings.max_correction_chunks]:
@@ -392,6 +402,7 @@ class Pipeline:
                 "guard": s["guard_results"].get(c, [])[-1:], "search_scope": s["candidate_scope"],
                 "previous_corrections": [{k: d[k] for k in ("decision", "evidence_id", "reason")}
                                          for d in s["correction_results"].get(c, [])[-1:]],
+                "deterministic_recommendation": {"evidence_id": unique, "advisory_only": True},
                 "expansion_allowed": s["component_expansions"] < self.settings.expansion_budget}
             result = correct(self.decoder, payload)
             decisions.append({**result.model_dump(mode="json"), "method": "qwen", "excluded_candidates": excluded})

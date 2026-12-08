@@ -205,7 +205,7 @@ def _run(args, settings=None):
         raise ValueError("Local decoder digest differs from the configured frozen model")
     settings.expected_decoder_digest = status["digest"]
     identity = {**code_identity(), "cases_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
-                "config_hash": settings.fingerprint(), "model_digest": status["digest"], "evaluation_version": "3"}
+                "config_hash": settings.fingerprint(), "model_digest": status["digest"], "evaluation_version": "3", "comparison_scoring": getattr(args, "comparison_scoring", False)}
     manifest_path = output / "manifest.json"
     if manifest_path.exists():
         if json.loads(manifest_path.read_text(encoding="utf-8"))["identity"] != identity:
@@ -287,6 +287,9 @@ def _run(args, settings=None):
             else:
                 result = message["result"]
                 assessment = score(case, result)
+                if getattr(args, "comparison_scoring", False):
+                    from evaluation.common_scoring import common_score
+                    assessment = common_score(case, result)
             record = {"case_id": case.case_id, "ticker": case.ticker, "group": case.group, "mode": case.mode,
                       "scoring_version": case.scoring_version,
                       "formula": case.formula, "development_company": case.development_company,
@@ -331,6 +334,7 @@ def main():
     parser.add_argument("--limit", type=int)
     parser.add_argument("--case-seconds", type=int, default=300)
     parser.add_argument("--max-batch-seconds", type=int, default=7200)
+    parser.add_argument("--comparison-scoring", action="store_true", help="Version-neutral evaluation with independently raw-bound legacy issuer fields")
     parser.add_argument("--config", help="Frozen settings JSON (used by the evaluation UI as well)")
     run(parser.parse_args())
 

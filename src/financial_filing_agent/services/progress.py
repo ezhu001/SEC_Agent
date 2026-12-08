@@ -8,7 +8,7 @@ LABELS = {
     "retrieve_component": "FinBERT and hybrid evidence retrieval",
     "assess_sufficiency": "Assess evidence sufficiency",
     "expand_search": "Expand evidence search",
-    "verify": "Verify evidence: source rules / optional Qwen",
+    "verify": "Verify evidence: independent Qwen / deterministic mode",
     "guard": "Accept verified selection and check denominator",
     "correct": "Recover evidence within configured mode",
     "next_component": "Advance accepted evidence",

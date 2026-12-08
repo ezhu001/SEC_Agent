@@ -1,3 +1,5 @@
+> This branch requires independent Qwen review for every proposed candidate and Qwen Corrector participation in every eligible recovery round when agents are enabled. Deterministic findings are advisory to agents; source contracts, final guards and Python calculation remain. Qwen-disabled controls stay deterministic. See MANDATORY_REVIEW.md.
+
 # Financial filing evidence agent
 
 An executable local application for answering bounded financial questions from SEC financial statement evidence. FinBERT retrieves rows; Qwen plans, verifies and corrects evidence; Python performs the authoritative calculations. LangGraph controls every transition. Unresolved evidence produces an explicit non-answer rather than an unsupported number.

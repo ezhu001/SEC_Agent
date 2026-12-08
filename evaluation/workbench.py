@@ -67,6 +67,13 @@ def current_case_path():
 
 def saved_batches(include_historical=False):
     paths = list(Path("artifacts/multi-company").rglob("aggregate.json"))
+    preferred = None
+    index = Path("artifacts/multi-company/external-evaluations.json")
+    if index.exists():
+        external = json.loads(index.read_text(encoding="utf-8"))
+        paths += [Path(p) / "aggregate.json" for p in external.get("directories", [])]
+        preferred = external.get("preferred")
+    paths = list({str(p.resolve()): p for p in paths}.values())
     current, historical = [], []
     for path in paths:
         try:
@@ -74,7 +81,7 @@ def saved_batches(include_historical=False):
             (current if version == "3" else historical).append(path)
         except (OSError, ValueError):
             continue
-    ordered = sorted(current, key=lambda p: p.stat().st_mtime, reverse=True)
+    ordered = sorted(current, key=lambda p: (str(p.parent.resolve()) != str(Path(preferred).resolve()) if preferred else False, -p.stat().st_mtime))
     if include_historical:
         ordered += sorted(historical, key=lambda p: p.stat().st_mtime, reverse=True)
     return [str(p.parent) for p in ordered]
@@ -128,6 +135,7 @@ def start_job(cases, output, settings, limit, case_seconds, batch_seconds, resum
     command = [sys.executable, "-m", "evaluation.batch_runner", "--cases", str(case_path),
                "--output", str(output), "--config", str(config_path), "--case-seconds", str(case_seconds),
                "--max-batch-seconds", str(batch_seconds)]
+    command += ["--comparison-scoring"]
     if limit:
         command += ["--limit", str(limit)]
     root = Path(__file__).resolve().parents[1]
