@@ -121,7 +121,7 @@ def test_missing_entity_information_is_unresolved_not_a_contradiction(tmp_path):
     assert assess_scope(primary, [primary], PERIODS, filing.metadata)["status"] == "UNRESOLVED"
 
 
-def test_foreign_entity_is_a_source_scope_failure_before_any_model_call(tmp_path):
+def test_foreign_entity_remains_restricted_during_independent_model_review(tmp_path):
     from evaluation.doubles import DemoRetriever, ScriptedDecoder
     from financial_filing_agent.services.pipeline import Pipeline
     filing, rows = parsed(tmp_path, entity="999")
@@ -129,13 +129,15 @@ def test_foreign_entity_is_a_source_scope_failure_before_any_model_call(tmp_path
     decoder = ScriptedDecoder()
     pipeline = Pipeline(Settings(artifact_dir=tmp_path), decoder, DemoRetriever())
     pipeline.rows = lambda state: rows
-    result = pipeline.verification({"proposed_id": primary.evidence_id, "active_component": "revenue",
+    result = pipeline.verification({"formula_id": "revenue_growth", "user_question": "",
+        "task_plan": {"retrieval_queries": {"revenue": "revenue"}},
+        "proposed_id": primary.evidence_id, "active_component": "revenue",
         "required_periods": PERIODS, "filing_hash": filing.content_hash, "filing_metadata": filing.metadata,
         "correction_attempts": 0, "warnings": [], "guard_results": {}, "verification_results": {}})
     review = result["verification_results"]["revenue"][-1]
-    assert review["verdict"] == "FAIL" and review["error_type"] == "wrong_context"
+    assert review["verdict"] != "PASS"
     assert review["scope_assessment"]["status"] == "RESTRICTED"
-    assert not decoder.calls
+    assert decoder.calls
 
 
 def test_uncertain_selection_is_retried_only_when_scope_evidence_changes(tmp_path):

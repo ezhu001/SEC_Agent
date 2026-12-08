@@ -48,10 +48,10 @@ def execute(tmp_path, source, **options):
 def test_all_components_verified_before_single_deterministic_calculation(tmp_path):
     result, decoder = execute(tmp_path, APPLE_HTML)
     assert result["final_status"] == "SUCCESS", result["warnings"]
-    assert not decoder.calls
+    assert len(decoder.calls) == 2
     for component in ("current_assets", "current_liabilities"):
         review = result["verification_results"][component][-1]
-        assert review["method"] == "deterministic_source_scope"
+        assert review["method"] == "qwen"
         assert review["scope_assessment"]["status"] == "ESTABLISHED"
         assert review["scope_assessment"]["sources"]
     assert len(result["input_inventory"]) == 4

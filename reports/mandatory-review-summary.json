@@ -1,0 +1,132 @@
+{
+  "main": {
+    "completed": 120,
+    "grades": {
+      "CORRECT_ANSWER": 50,
+      "OPERATIONAL_ERROR": 24,
+      "UNEXPECTED_ABSTENTION": 11,
+      "CORRECT_ABSTENTION": 35
+    },
+    "generation_calls": {
+      "verifier": 112,
+      "corrector": 39,
+      "planner": 6
+    },
+    "pipeline_seconds": 1012.3444502998027,
+    "by_company": {
+      "AAPL": {
+        "CORRECT_ANSWER": 12,
+        "UNEXPECTED_ABSTENTION": 1,
+        "CORRECT_ABSTENTION": 7
+      },
+      "TSLA": {
+        "CORRECT_ANSWER": 10,
+        "UNEXPECTED_ABSTENTION": 1,
+        "CORRECT_ABSTENTION": 7,
+        "OPERATIONAL_ERROR": 2
+      },
+      "MSFT": {
+        "OPERATIONAL_ERROR": 20
+      },
+      "AMZN": {
+        "UNEXPECTED_ABSTENTION": 5,
+        "CORRECT_ANSWER": 8,
+        "CORRECT_ABSTENTION": 7
+      },
+      "NVDA": {
+        "UNEXPECTED_ABSTENTION": 1,
+        "CORRECT_ANSWER": 12,
+        "CORRECT_ABSTENTION": 7
+      },
+      "WMT": {
+        "UNEXPECTED_ABSTENTION": 3,
+        "CORRECT_ANSWER": 8,
+        "CORRECT_ABSTENTION": 7,
+        "OPERATIONAL_ERROR": 2
+      }
+    }
+  },
+  "improved": {
+    "completed": 120,
+    "grades": {
+      "CORRECT_ANSWER": 78,
+      "CORRECT_ABSTENTION": 42
+    },
+    "generation_calls": {
+      "verifier": 6,
+      "planner": 6
+    },
+    "pipeline_seconds": 195.54750539985253,
+    "by_company": {
+      "AAPL": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "TSLA": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "MSFT": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "AMZN": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "NVDA": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "WMT": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      }
+    }
+  },
+  "mandatory": {
+    "completed": 120,
+    "grades": {
+      "CORRECT_ANSWER": 78,
+      "CORRECT_ABSTENTION": 42
+    },
+    "generation_calls": {
+      "verifier": 120,
+      "corrector": 6,
+      "planner": 6
+    },
+    "pipeline_seconds": 2539.187598100165,
+    "by_company": {
+      "AAPL": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "TSLA": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "MSFT": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "AMZN": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "NVDA": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      },
+      "WMT": {
+        "CORRECT_ANSWER": 13,
+        "CORRECT_ABSTENTION": 7
+      }
+    }
+  },
+  "policy_audit": {
+    "verification_records": 150,
+    "correction_records": 6,
+    "issues": []
+  },
+  "complete": true
+}

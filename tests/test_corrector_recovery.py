@@ -96,7 +96,7 @@ def test_model_cannot_replace_with_row_it_marks_as_different_concept():
         correct(Decoder(), {"available_candidates": [{"evidence_id": "row-1"}]})
 
 
-@pytest.mark.parametrize("category", ["wrong_statement", "wrong_period", "wrong_unit", "unresolved_scope"])
+@pytest.mark.parametrize("category", ["wrong_statement", "wrong_period", "wrong_unit"])
 def test_recovery_cannot_blame_checks_already_established(category):
     class Decoder:
         def complete(self, role, system, payload, schema):

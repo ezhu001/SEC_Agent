@@ -130,7 +130,7 @@ def test_walmart_revenue_definition_is_enforced_in_both_modes(tmp_path, monkeypa
     assert result["calculation_result"]["value"] == pytest.approx(expected, abs=1e-10)
     assert result["final_response"]["revenue_basis"]["basis"] == "reported_revenue"
     assert result["retrieval_diagnostics"]["revenue"][0]["revenue_basis"]["rejected"]
-    assert not decoder.calls
+    assert bool(decoder.calls) is enabled
     assert result["verification_results"]["revenue"][-1]["scope_assessment"]["status"] == "ESTABLISHED"
 
 
@@ -149,13 +149,24 @@ def test_partial_total_cannot_be_replaced_by_complete_net_sales(tmp_path, monkey
 def test_stale_net_sales_replacement_cannot_be_approved_by_an_agent(tmp_path):
     sales = source_row("sales", "Net sales", [110, 100])
     total = source_row("total", "Total revenues", [120, 105], "Revenues")
-    decoder = RevenueDecoder()
+    class IndependentPassDecoder:
+        def __init__(self):
+            self.calls = []
+        def complete(self, role, system, payload, schema):
+            from evaluation.review_double import review_response
+            self.calls.append({"role": role})
+            return schema.model_validate(review_response(payload, {"reason": "Independent model accepts the row"}))
+    decoder = IndependentPassDecoder()
     pipeline = Pipeline(Settings(artifact_dir=tmp_path, qwen_enabled=True), decoder, RevenueRetriever())
     pipeline.rows = lambda state: [sales, total]
     state = {"proposed_id": "sales", "active_component": "revenue", "required_periods": PERIODS,
              "filing_hash": "filing", "correction_attempts": 0, "guard_results": {},
              "verification_results": {}, "warnings": []}
+    state.update(formula_id="revenue_growth", user_question="", filing_metadata={},
+                 task_plan={"retrieval_queries": {"revenue": "revenue"}}, accepted_evidence={})
     result = pipeline.verification(state)
+    assert decoder.calls
+    assert result["verification_results"]["revenue"][-1]["concept_assessment"]["status"] == "FAIL"
+    if result["route"] == "guard":
+        result = pipeline.guarding({**state, **result})
     assert result["route"] == "correct"
-    assert result["verification_results"]["revenue"][-1]["verdict"] == "FAIL"
-    assert not decoder.calls

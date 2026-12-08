@@ -26,6 +26,8 @@ def source_row(values=(110, 100)):
 def state_for(row, formula="revenue_growth", component="revenue", records=None):
     if component in {"current_assets", "current_liabilities"}:
         row.statement = "balance"
+        for fact in row.facts:
+            fact.instant = True
     return {"filing_hash": row.filing_hash, "active_component": component, "proposed_id": row.evidence_id,
         "formula_id": formula, "required_periods": PERIODS,
         "task_plan": registered_plan(formula, PERIODS).model_dump(mode="json"),

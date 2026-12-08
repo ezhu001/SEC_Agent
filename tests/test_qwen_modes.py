@@ -44,14 +44,14 @@ def test_monetary_gross_margin_is_gross_profit_in_both_modes(tmp_path, enabled):
     assert result["correction_count"] == 0
     gross = result["verification_results"]["gross_profit"][-1]
     assert gross["verdict"] == "PASS"
-    assert gross["method"] == "deterministic_accounting_identity"
+    assert gross["method"] == ("qwen" if enabled else "deterministic_accounting_identity")
     assert all(c["passed"] for c in gross["accounting_identity"]["checks"])
     assert set(gross["accounting_identity"]["source_evidence_ids"]) == {"gross_profit", "revenue", "cost_of_sales"}
     expected = (195201 / 416161 - 180683 / 391035) * 100
     assert result["calculation_result"]["value"] == pytest.approx(expected, abs=1e-12)
     assert result["calculation_result"]["unit"] == "percentage points"
-    assert not decoder.calls
-    assert result["decoder_call_count"] == 0
+    assert bool(decoder.calls) is enabled
+    assert (result["decoder_call_count"] > 0) is enabled
     assert result["verification_results"]["revenue"][-1]["scope_assessment"]["status"] == "ESTABLISHED"
 
 

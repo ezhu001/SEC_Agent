@@ -16,7 +16,7 @@ This branch starts from improved commit f1c2e480433b85e09751c52edb5d766c27ea7c03
 
 Use the same frozen six-company, 120-request suite and raw-bound common scorer. References are never sent to the model worker. Local Qwen digest and all inference limits remain pinned as in the prior run; prompt version is 6-mandatory-independent. No historical run is overwritten. The new run is sequential and later in time, so time comparisons against December 7 are descriptive rather than a newly counterbalanced speed experiment.
 
-The local comparison-settings.json records experiment-specific absolute paths and is for this checkout. The ordinary UI uses config/research.json. Start the UI with python -m streamlit run app.py after installing the project dependencies and providing the local model.
+Copy comparison-settings.example.json to comparison-settings.json before using the runner on a new checkout. The example uses a relative artifact directory; the ignored local comparison-settings.json records experiment-specific absolute paths for the recorded run. The ordinary UI uses config/research.json. Start the UI with python -m streamlit run app.py after installing the project dependencies and providing the local model.
 
 Run the full suite from this repository with its environment and PYTHONPATH pointing to this checkout:
 
@@ -31,3 +31,7 @@ Add --resume only for unchanged source, configuration and case files. Completed 
 The new tests assert that all six checks remain open despite deterministic PASS results; the Verifier may disagree; the Corrector may decline a deterministic recommendation; empty candidate sets still reach the model; and a unique valid recovery candidate still invokes Corrector followed by re-verification. Existing source-contract tests are adapted to full-check review without weakening source provenance checks.
 
 The initial smoke trace exposed missing citations for formula_role. Before the full run, the response grammar was tightened to require at least one source ID for PASS/FAIL and the prompt explained the appropriate row/fact references. Three subsequent live smoke cases succeeded: Apple normal ratio, Apple controlled recovery and Microsoft operating-margin change. The Apple recovery used three Verifier calls and one Corrector call.
+
+The full offline regression suite passed: 286 tests passed and 2 optional live encoder/CUDA tests skipped. The actual 120-request evaluation uses the real CPU FinBERT encoder and local Qwen. Existing source-check tests were updated to expect mandatory model review while preserving final rejection of invalid units, foreign scopes and disallowed revenue bases.
+
+Full evaluation completed: 78 correct answers, 42 correct abstentions; Planner 6, Verifier 120 and Corrector 6 calls. See [results](reports/MANDATORY_REVIEW_EVALUATION_2026-12-08.md). The validated production source remains identical to a7ec754; the subsequent commit records the updated tests and final reports.

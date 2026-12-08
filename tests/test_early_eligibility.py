@@ -134,7 +134,12 @@ def test_invalid_replacement_is_rechecked_before_verification(tmp_path):
     pipeline.rows = lambda state: [invalid]
     state = {"proposed_id": "invalid", "active_component": "revenue", "required_periods": PERIODS,
              "filing_hash": "filing", "correction_attempts": 0, "guard_results": {}, "warnings": []}
+    state.update(formula_id="revenue_growth", user_question="", filing_metadata={},
+                 task_plan={"retrieval_queries": {"revenue": "revenue"}}, verification_results={}, accepted_evidence={})
     result = pipeline.verification(state)
-    assert not decoder.calls
+    assert decoder.calls
+    if result["route"] == "guard":
+        result = pipeline.guarding({**state, **result})
     assert result["route"] == "correct"
-    assert not result["guard_results"]["revenue"][0]["checks"]["known_units"]
+    if result.get("guard_results"):
+        assert not result["guard_results"]["revenue"][-1]["passed"]

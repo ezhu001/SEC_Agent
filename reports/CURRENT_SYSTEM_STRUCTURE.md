@@ -1,3 +1,5 @@
+> Historical architecture description from the prior improved snapshot. This branch changes model participation as documented in ../MANDATORY_REVIEW.md: enabled agents must review all candidates and lead recovery.
+
 # Current program structure
 
 Verified against the working tree on November 12, 2026. This describes the implemented program, including early eligibility and the simplified post-verification guard.

@@ -6,3 +6,7 @@ __pycache__/
 *.egg-info/
 .env
 artifacts/
+
+# Local experiment profiles and smoke inputs
+comparison-settings.json
+smoke-cases.json
